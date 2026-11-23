@@ -2605,10 +2605,26 @@ try:
         # -----------------------------------------------------
         st.subheader("⚠️ Kritische Bestände (Unter Min-Stock)")
 
+        # Убеждаемся, что min_order и ordered_qty числовые (если колонки есть в df_inv)
+        for extra_num_col, default_val in [("min_order", 1), ("ordered_qty", 0)]:
+            if extra_num_col in df_inv.columns:
+                df_inv[extra_num_col] = pd.to_numeric(df_inv[extra_num_col], errors="coerce").fillna(default_val)
+
         # Filtern: Bestand <= min_stock und min_stock > 0
         low_stock_df = df_inv[
             (df_inv["quantity"] <= df_inv["min_stock"]) & (df_inv["min_stock"] > 0)
-        ]
+        ].copy()
+
+        # Расчёт рекомендуемого дозаказа с учётом уже заказанного и кратности коробки
+        if not low_stock_df.empty:
+            min_ord = low_stock_df["min_order"] if "min_order" in low_stock_df.columns else pd.Series(1, index=low_stock_df.index)
+            min_ord = min_ord.replace(0, 1)
+            ord_qty = low_stock_df["ordered_qty"] if "ordered_qty" in low_stock_df.columns else pd.Series(0, index=low_stock_df.index)
+
+            raw_need = (low_stock_df["min_stock"] - (low_stock_df["quantity"] + ord_qty)).clip(lower=0)
+            # Округляем вверх до целого числа коробок (VE)
+            boxes_need = (raw_need / min_ord).apply(lambda x: int(x) if float(x).is_integer() else int(x) + 1)
+            low_stock_df["bestellvorschlag_stk"] = boxes_need * min_ord
 
         out_of_stock_df = df_inv[df_inv["quantity"] == 0]
 
@@ -2620,19 +2636,40 @@ try:
 
         if not low_stock_df.empty:
             st.error(f"🚨 Achtung: **{len(low_stock_df)}** Positionen müssen dringend nachbestellt werden!")
-            
-            display_cols = [c for c in ["article", "sap", "name", "brand", "quantity", "min_stock", "location"] if c in low_stock_df.columns]
-            st.dataframe(
-                low_stock_df[display_cols].rename(columns={
-                    "article": "Artikel-Nr.",
-                    "sap": "SAP",
-                    "name": "Bezeichnung",
-                    "brand": "Marke",
-                    "quantity": "Bestand (Stk.)",
-                    "min_stock": "Min.-Bestand",
-                    "location": "Lagerort"
-                }),
-                use_container_width=True
+
+            desired_cols = [
+                "article", "sap", "name", "brand",
+                "quantity", "min_stock", "min_order", "ordered_qty",
+                "bestellvorschlag_stk", "location"
+            ]
+            display_cols = [c for c in desired_cols if c in low_stock_df.columns]
+
+            df_low_display = low_stock_df[display_cols].rename(columns={
+                "article": "Artikel-Nr.",
+                "sap": "SAP",
+                "name": "Bezeichnung",
+                "brand": "Marke",
+                "quantity": "Bestand (Stk.)",
+                "min_stock": "Min.-Bestand",
+                "min_order": "Karton (VE)",
+                "ordered_qty": "Bereits bestellt",
+                "bestellvorschlag_stk": "Bestellvorschlag (Stk.)",
+                "location": "Lagerort"
+            })
+
+            st.dataframe(df_low_display, use_container_width=True)
+
+            # Выгрузка критических остатков в Excel (.xlsx)
+            low_excel_buf = io.BytesIO()
+            with pd.ExcelWriter(low_excel_buf, engine="openpyxl") as writer:
+                df_low_display.to_excel(writer, index=False, sheet_name="Kritische_Bestaende")
+
+            st.download_button(
+                label="📥 Kritische Bestände als Excel (.xlsx) herunterladen",
+                data=low_excel_buf.getvalue(),
+                file_name=f"Kritische_Bestaende_{datetime.date.today().strftime('%Y-%m-%d')}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="download_low_stock_xlsx"
             )
         else:
             st.success("✅ Alle Artikel liegen im normalen Bereich (über Min-Stock).")
