@@ -7,7 +7,7 @@ def init_time_tracker_widget(supabase_client, github_file_path=None):
     Универсальный модуль: читает график с GitHub и выводит виджет Zeiterfassung внизу страницы.
     Имя файла для текущего месяца формируется автоматически!
     """
-    # Если путь к файлу не передан явно, берем текущий месяц и год (например, pep 11.2026.xlsx)
+    # Если путь к файлу не передан явно, берем текущий месяц и год (например, pep 12.2026.xlsx)
     if not github_file_path:
         current_date = datetime.now()
         github_file_path = f"pep {current_date.strftime('%m.%Y')}.xlsx"
