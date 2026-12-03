@@ -150,9 +150,9 @@ def render_pep_module(current_user_name, user_role):
     if "pep_df" not in st.session_state or st.session_state["pep_df"] is None:
         try:
             base_dir = os.path.dirname(os.path.abspath(__file__))
-            pep_path = os.path.join(base_dir, "pep 11.2026.xlsx")
+            pep_path = os.path.join(base_dir, "pep 12.2026.xlsx")
             if not os.path.exists(pep_path):
-                pep_path = "pep 10.2026.xlsx"
+                pep_path = "pep 12.2026.xlsx"
             st.session_state["pep_df"] = pd.read_excel(pep_path, header=None)
         except Exception as err:
             st.sidebar.warning(f"⚠️ Авто-загрузка PEP: {err}")
@@ -2882,7 +2882,7 @@ else:
         # ==========================================
 # Запуск учета рабочего времени и загрузка графика из репозитория
 import os
-pep_path = os.path.join(os.path.dirname(__file__), "pep 10.2026.xlsx")
+pep_path = os.path.join(os.path.dirname(__file__), "pep 12.2026.xlsx")
 pep_df = init_time_tracker_widget(supabase, github_file_path=pep_path)
 # ==========================================
 # 📅 ВИЗУАЛИЗАЦИЯ ШИХТПЛАНА (ПРОСМОТР ИЗ GITHUB)
@@ -2954,7 +2954,7 @@ if pep_df_view is not None:
     except Exception as e:
         st.info("ℹ️ Schichtplan konnte nicht im Detail dargestellt werden, aber die Zugriffsprüfung funktioniert.")
 else:
-    st.warning("⚠️ Schichtplan-Datei (pep 10.2026.xlsx) wurde im Repository nicht gefunden.")
+    st.warning("⚠️ Schichtplan-Datei (pep 12.2026.xlsx) wurde im Repository nicht gefunden.")
 # ==========================================
 # 🥧 КРУГОВАЯ ДИАГРАММА С ФИЛЬТРОМ ПО ДАТАМ
 # ==========================================
